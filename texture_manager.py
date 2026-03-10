@@ -53,6 +53,12 @@ class TextureManager:
         self._gen_solid(205, (40, 100, 200, 180))
         # 7: Brick
         self._gen_brick(7, (180, 70, 50))
+        # 22: Pig Skin
+        self._gen_noise_tex(22, (240, 150, 150), 10)
+        # 23: Pig Face
+        self._gen_pig_face(23, (240, 150, 150))
+        # 24: Meat
+        self._gen_meat(24, (200, 50, 50))
         
         self._upload_texture()
         
@@ -189,6 +195,45 @@ class TextureManager:
                 if x < 16:
                     self.pixels[y0+y:min(y1, y0+y+4), x0+x] = mortar
 
+    def _gen_pig_face(self, index, rgb):
+        self._gen_noise_tex(index, rgb, 10)
+        y0, y1, x0, x1 = self._get_rect(index)
+        
+        # Snout (darker pink)
+        snout_color = (max(0, rgb[0]-40), max(0, rgb[1]-40), max(0, rgb[2]-40), 255)
+        self.pixels[y0+8:y0+12, x0+4:x0+12] = snout_color
+        
+        # Snout holes (dark)
+        self.pixels[y0+9:y0+11, x0+5:x0+7] = (50, 20, 20, 255)
+        self.pixels[y0+9:y0+11, x0+9:x0+11] = (50, 20, 20, 255)
+        
+        # Eyes
+        self.pixels[y0+5:y0+7, x0+2:x0+4] = (0, 0, 0, 255) # L eye
+        self.pixels[y0+5:y0+7, x0+4:x0+5] = (255, 255, 255, 255) # L pupil
+        
+        self.pixels[y0+5:y0+7, x0+12:x0+14] = (0, 0, 0, 255) # R eye
+        self.pixels[y0+5:y0+7, x0+11:x0+12] = (255, 255, 255, 255) # R pupil
+        
+    def _gen_meat(self, index, rgb):
+        self._gen_noise_tex(index, rgb, 20)
+        y0, y1, x0, x1 = self._get_rect(index)
+        
+        # Fat streaks (white/pink)
+        fat_color = (255, 220, 220, 255)
+        for _ in range(3):
+            sx = random.randint(2, 10)
+            sy = random.randint(2, 10)
+            length = random.randint(3, 8)
+            for i in range(length):
+                if sx+i < 15 and sy+i < 15:
+                    self.pixels[y0+sy+i, x0+sx+i] = fat_color
+                if sx+i < 15 and sy+i+1 < 15:
+                    self.pixels[y0+sy+i+1, x0+sx+i] = fat_color
+                    
+        # Border
+        bone_color = (255, 255, 240, 255)
+        self.pixels[y0+7:y0+9, x0+6:x0+10] = bone_color
+
     def _upload_texture(self):
         """Upload pixel data to OpenGL"""
         pixel_width = self.atlas_size * self.tex_size
@@ -198,9 +243,11 @@ class TextureManager:
         # Flip vertically since OpenGL expects bottom-to-top pixel data
         image_data = np.flipud(self.pixels).tobytes()
         
-        # Create OpenGL texture
-        self.texture_id = GLuint()
-        glGenTextures(1, self.texture_id)
+        import pyglet.image
+        image = pyglet.image.ImageData(pixel_width, pixel_height, 'RGBA', image_data)
+        self.texture = image.get_texture()
+        self.texture_id = self.texture.id
+        
         glBindTexture(GL_TEXTURE_2D, self.texture_id)
         
         # Nearest neighbor filtering for pixel art look
@@ -210,10 +257,6 @@ class TextureManager:
         # Clamp to edge to avoid sampling artifacts at atlas borders
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
-        
-        # Upload data
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, pixel_width, pixel_height, 
-                     0, GL_RGBA, GL_UNSIGNED_BYTE, image_data)
         
     def bind(self):
         glActiveTexture(GL_TEXTURE0)

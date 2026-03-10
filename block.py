@@ -13,6 +13,9 @@ class BlockTypes:
     SAND = 9
     WATER = 10
     BRICK = 11
+    PIG_SKIN = 12
+    PIG_FACE = 13
+    MEAT = 14
 
 class Block:
     # Right, Left, Top, Bottom, Front, Back
@@ -31,7 +34,10 @@ class Block:
         BlockTypes.GLASS: [49, 49, 49, 49, 49, 49],
         BlockTypes.SAND: [18, 18, 18, 18, 18, 18],
         BlockTypes.WATER: [205, 205, 205, 205, 205, 205],
-        BlockTypes.BRICK: [7, 7, 7, 7, 7, 7]
+        BlockTypes.BRICK: [7, 7, 7, 7, 7, 7],
+        BlockTypes.PIG_SKIN: [22, 22, 22, 22, 22, 22],
+        BlockTypes.PIG_FACE: [23, 23, 23, 23, 23, 23],
+        BlockTypes.MEAT: [24, 24, 24, 24, 24, 24]
     }
 
     transparent = {

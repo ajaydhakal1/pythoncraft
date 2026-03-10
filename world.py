@@ -8,8 +8,9 @@ class World:
         self.shader = shader
         self.chunks = {}  # Dictionary of (cx, cz) -> Chunk
         self.generator = TerrainGenerator(seed=s.SEED)
+        self.entities = []
         
-    def update(self, player_position):
+    def update(self, dt, player_position):
         """Load and unload chunks based on player position."""
         px, py, pz = player_position.x, player_position.y, player_position.z
         
@@ -38,10 +39,39 @@ class World:
             if chunk.is_dirty:
                 chunk.rebuild_mesh()
                 break # Only rebuild one per frame
+                
+        # Update entities
+        active_entities = []
+        for entity in self.entities:
+            # Distance culling
+            dist_sq = (entity.pos.x - px)**2 + (entity.pos.z - pz)**2
+            if dist_sq < (s.RENDER_DISTANCE * s.CHUNK_SIZE_X * 1.5)**2:
+                entity.update(dt)
+            
+            if entity.alive:
+                active_entities.append(entity)
+            else:
+                entity.cleanup()
+                
+        self.entities = active_entities
 
     def _load_chunk(self, cx, cz):
         chunk = Chunk(self, cx, cz, self.generator)
         self.chunks[(cx, cz)] = chunk
+        
+        # Spawn occasional mob
+        import random
+        from entity import Mob
+        if random.random() < 0.2: # 20% chance per chunk
+            lx = s.CHUNK_SIZE_X // 2
+            lz = s.CHUNK_SIZE_Z // 2
+            wx = cx * s.CHUNK_SIZE_X + lx
+            wz = cz * s.CHUNK_SIZE_Z + lz
+            # Find surface y
+            for y in range(s.CHUNK_SIZE_Y - 1, 0, -1):
+                if chunk.blocks[lx][y][lz] != 0:
+                    self.entities.append(Mob(self, (wx, y + 1.5, wz)))
+                    break
         
         # Mark neighbors as dirty so borders are updated
         for dx, dz in [(1, 0), (-1, 0), (0, 1), (0, -1)]:
@@ -102,7 +132,16 @@ class World:
         elif lz == s.CHUNK_SIZE_Z - 1 and (cx, cz + 1) in self.chunks:
             self.chunks[(cx, cz + 1)].is_dirty = True
             
-    def draw(self):
-        """Render all loaded chunks."""
+    def draw(self, player_pos):
+        """Render all loaded chunks and entities near the player."""
         for chunk in self.chunks.values():
             chunk.draw()
+            
+        # Draw entities that are close enough
+        px, py, pz = player_pos.x, player_pos.y, player_pos.z
+        cull_dist_sq = (s.RENDER_DISTANCE * s.CHUNK_SIZE_X * 1.5)**2
+        
+        for entity in self.entities:
+            dist_sq = (entity.pos.x - px)**2 + (entity.pos.z - pz)**2
+            if dist_sq < cull_dist_sq:
+                entity.draw(self.shader)

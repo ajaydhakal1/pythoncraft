@@ -10,10 +10,10 @@ out float v_distance;
 
 uniform mat4 m_proj;
 uniform mat4 m_view;
+uniform mat4 m_model;
 
 void main() {
-    // Model matrix is implicitly identity as chunks are pre-translated in their mesh
-    vec4 world_position = vec4(in_position, 1.0);
+    vec4 world_position = m_model * vec4(in_position, 1.0);
     vec4 view_position = m_view * world_position;
     
     gl_Position = m_proj * view_position;

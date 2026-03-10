@@ -9,6 +9,7 @@ out vec4 fragColor;
 uniform sampler2D u_texture_0;
 uniform vec3 u_sky_color;
 uniform float u_fog_distance;
+uniform vec3 u_color_tint;
 
 void main() {
     // Sample texture
@@ -19,8 +20,8 @@ void main() {
         discard;
     }
     
-    // Apply face shading
-    tex_color.rgb *= v_shading;
+    // Apply face shading and tint
+    tex_color.rgb *= v_shading * u_color_tint;
     
     // Calculate fog factor
     float fog_factor = clamp(v_distance / u_fog_distance, 0.0, 1.0);
