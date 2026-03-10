@@ -10,13 +10,10 @@ class Inventory:
         self.hotbar_size = 9
         self.total_size = 36
         
-        # Simple list of block types, initially player has everything for testing
-        # 0 index means empty slot
+        # Started empty as requested
         self.slots = [0] * self.total_size
-        for i in range(11):
-            self.slots[i] = i + 1
-            
-        self.quantities = [64] * self.total_size
+        self.quantities = [0] * self.total_size
+        self.dirty = True
         
         self.selected_index = 0
         self.drag_index = -1 # For swapping items
@@ -25,9 +22,16 @@ class Inventory:
         self.hotbar_batch = pyglet.graphics.Batch()
         self.hotbar_rects = []
         self.item_sprites = [None] * self.total_size
+        self.count_labels = [None] * self.total_size
         
         self.inventory_batch = pyglet.graphics.Batch()
         self.inventory_rects = []
+        
+        # Health HUD
+        self.health_batch = pyglet.graphics.Batch()
+        self.heart_full = pyglet.image.load('assets/heart_full.png')
+        self.heart_empty = pyglet.image.load('assets/heart_empty.png')
+        self.health_sprites = []
         
         self._init_hud()
         
@@ -95,6 +99,17 @@ class Inventory:
             sprite.scale_x = size / texture_manager.tex_size
             sprite.scale_y = size / texture_manager.tex_size
             self.item_sprites[i] = sprite
+
+            # Item Count Label
+            quantity = self.quantities[i]
+            if quantity > 1:
+                self.count_labels[i] = pyglet.text.Label(str(quantity), 
+                                                        font_size=10, 
+                                                        x=x + size - 2, y=y + 2,
+                                                        anchor_x='right', anchor_y='bottom',
+                                                        batch=batch)
+            else:
+                self.count_labels[i] = None
             
     def get_selected_block(self):
         return self.slots[self.selected_index]
@@ -129,6 +144,23 @@ class Inventory:
                 self.slots[idx] = 0
             self.dirty = True
                 
+    def _update_health_hud(self):
+        self.health_sprites.clear()
+        player = self.window.player
+        heart_size = 24
+        padding = 2
+        
+        # Center hearts above hotbar
+        start_x = (s.WINDOW_WIDTH - s.MAX_HEALTH * (heart_size + padding)) // 2
+        y = 60 # Above hotbar
+        
+        for i in range(s.MAX_HEALTH):
+            img = self.heart_full if i < player.health else self.heart_empty
+            sprite = pyglet.sprite.Sprite(img, x=start_x + i * (heart_size + padding), y=y, batch=self.health_batch)
+            sprite.scale_x = heart_size / img.width
+            sprite.scale_y = heart_size / img.height
+            self.health_sprites.append(sprite)
+
     def draw(self, texture_manager):
         if getattr(self, 'dirty', True):
             self._update_sprites(texture_manager)
@@ -139,6 +171,11 @@ class Inventory:
             rect.border_color = (200, 200, 200) if i == self.selected_index else (100, 100, 100)
                 
         glDisable(GL_DEPTH_TEST)
+        
+        # Draw Health
+        self._update_health_hud()
+        self.health_batch.draw()
+        
         self.hotbar_batch.draw()
         if self.is_open:
             self.inventory_batch.draw()
@@ -146,7 +183,7 @@ class Inventory:
             # Simple tint over screen to show inventory is open
             glEnable(GL_BLEND)
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-            glColor4f(0, 0, 0, 0.5)
+            # glColor4f is legacy and causing crashes in core profile. 
             # Not drawing quad for now since Pyglet shapes handle shading but legacy gl doesnt work well here
         glEnable(GL_DEPTH_TEST)
         

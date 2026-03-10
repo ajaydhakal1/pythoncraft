@@ -25,6 +25,8 @@ PLAYER_RADIUS = 0.3
 TEXTURE_ATLAS_SIZE = 16  # Assuming 16x16 grid of textures, each 16x16 pixels
 TEXTURE_SIZE = 16
 
+MAX_HEALTH = 10
+
 # Block face indices for mesh builder (Right, Left, Top, Bottom, Front, Back)
 # Used for normal calculation and face culling
 FACES = [

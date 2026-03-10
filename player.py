@@ -23,6 +23,7 @@ class Player:
         
         # Selected block
         self.selected_block = 1 # Default grass
+        self.health = s.MAX_HEALTH
         
     def get_eye_pos(self):
         # Camera is slightly below the top of the head

@@ -62,7 +62,10 @@ class SharedCube:
 class Entity:
     def __init__(self, world, pos):
         self.world = world
-        self.pos = Vec3(pos[0], pos[1], pos[2])
+        if hasattr(pos, 'x') and hasattr(pos, 'y') and hasattr(pos, 'z'):
+            self.pos = Vec3(pos.x, pos.y, pos.z)
+        else:
+            self.pos = Vec3(pos[0], pos[1], pos[2])
         self.vel = Vec3(0, 0, 0)
         self.size = Vec3(0.5, 0.5, 0.5)
         self.on_ground = False
